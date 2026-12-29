@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>잔광의 심연 — 시제품</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#04080d;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;color:#e9e2d3;
+  font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;user-select:none;-webkit-user-select:none}
+#stage{position:relative;height:100dvh;width:min(100vw,calc(100dvh*9/16));background:#08131e;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;transition:transform .4s ease-in,opacity .4s}
+canvas.out{transform:scale(1.35);opacity:0}
+@media (prefers-reduced-motion:reduce){canvas.out{transform:none}}
+.top{position:absolute;left:0;right:0;top:0;padding:max(12px,env(safe-area-inset-top)) 14px 0;display:flex;align-items:center;gap:10px;pointer-events:none}
+.chamber{flex:0 0 46px;height:46px;display:flex;align-items:center;justify-content:center;position:relative;font-size:15px;color:#f6c77a;letter-spacing:.05em}
+.chamber::before{content:'';position:absolute;inset:7px;border:1.5px solid #f6c77a;transform:rotate(45deg);background:#08131ecc}
+.chamber span{position:relative}
+.rname{flex:1;font-size:15px;letter-spacing:.08em;color:#e9e2d3;text-shadow:0 1px 6px #000;border-bottom:1px solid #f6c77a55;padding-bottom:7px}
+.circ{pointer-events:auto;flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:1.5px solid #f6c77a;background:#08131ed9;color:#f6c77a;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.circ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.circ:active{background:#1c2a38}
+.circ:disabled{opacity:.3}
+.bot{position:absolute;left:0;right:0;bottom:0;padding:8px 16px max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(#08131e00,#060d15e6 45%)}
+.slots{display:flex;gap:8px;align-items:center}
+.slot{width:54px;height:54px;border-radius:50%;border:0;padding:0;background:none;cursor:pointer;position:relative}
+.slot img{width:100%;height:100%;object-fit:contain;display:block}
+.slot.empty{opacity:.55;cursor:default}
+.slot.used img{filter:grayscale(1) brightness(.55)}
+.slot.armed{filter:drop-shadow(0 0 10px #f6c77a) drop-shadow(0 0 3px #f6c77a);transform:scale(1.1)}
+.slot b{position:absolute;right:-2px;bottom:-2px;min-width:20px;height:20px;border-radius:10px;background:#08131e;border:1px solid #f6c77a;color:#f6c77a;font-size:12px;line-height:18px;text-align:center;display:none}
+#cap{position:absolute;left:0;right:0;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 70px);text-align:center;font-size:13px;color:#f6c77a;text-shadow:0 1px 6px #000;pointer-events:none}
+#cap a{pointer-events:auto;color:#e9e2d3;opacity:.6;text-decoration:underline;margin-left:10px;cursor:pointer;display:inline-block;padding:8px 2px}
+#toast{position:absolute;left:0;right:0;top:76px;text-align:center;font-size:15px;color:#e9e2d3;opacity:0;transition:opacity .2s;pointer-events:none;padding:0 20px}
+#toast span{display:inline-block;background:#08131ee6;border:1px solid #f6c77a66;border-radius:99px;padding:8px 16px}
+.ov{position:absolute;inset:0;background:#060d15d9;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;text-align:center;z-index:5}
+.ov h2{margin:0;font-weight:500;font-size:21px;color:#e9e2d3;letter-spacing:.06em}
+.ov p{margin:0;font-size:14px;opacity:.65;line-height:1.5}
+.cards{display:flex;flex-direction:column;gap:10px;width:100%;max-width:340px}
+.card{display:flex;gap:14px;align-items:center;text-align:left;padding:12px 14px;min-height:88px;border-radius:14px;border:1.5px solid #354451;background:linear-gradient(#16222e,#0e1b29);color:inherit;font:inherit;cursor:pointer}
+.card:hover,.card:active{border-color:#f6c77a;box-shadow:0 0 22px #f6c77a44}
+.card img{flex:0 0 62px;width:62px;height:62px;object-fit:contain}
+.card b{display:block;font-size:17px;color:#f6c77a;margin-bottom:4px}
+.card span{font-size:13px;opacity:.8;line-height:1.45}
+.next{display:flex;gap:14px}
+.next div{width:92px;font-size:12px;opacity:.6;display:flex;flex-direction:column;align-items:center;gap:6px}
+.next img{width:58px;height:58px;opacity:.7}
+.go{min-height:48px;padding:0 24px;border-radius:99px;border:1.5px solid #f6c77a;background:#08131e;color:#f6c77a;font:inherit;font-size:16px;cursor:pointer}
+.go.sub{border-color:#354451;color:#e9e2d3}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div class="top">
+    <div class="chamber"><span id="rno">01</span></div><div class="rname" id="rname"></div>
+    <button class="circ" id="mute" aria-label="소리"></button>
+  </div>
+  <div id="toast"><span></span></div>
+  <div id="cap"></div>
+  <div class="bot">
+    <button class="circ" id="undo" aria-label="되돌리기"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5"/><path d="M4 11h10a5 5 0 0 1 0 10h-3"/></svg></button>
+    <div class="slots">
+      <button class="slot empty" id="slot0" aria-label="능력"><img id="slotImg" src="art/ability-empty.webp" alt=""><b id="slotN"></b></button>
+      <button class="slot empty" aria-label="빈 능력 칸"><img src="art/ability-empty.webp" alt=""></button>
+      <button class="slot empty" aria-label="빈 능력 칸"><img src="art/ability-empty.webp" alt=""></button>
+    </div>
+    <button class="circ" id="restart" aria-label="방 다시 시작"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14 5.3"/><path d="M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4"/><path d="M6 21v-4h4"/></svg></button>
+  </div>
+  <div class="ov" id="cards">
+    <h2>영혼 파편이 깨어난다</h2><p>하나만 고를 수 있어</p>
+    <div class="cards">
+      <button class="card" data-a="glow"><img src="art/ability-afterglow.webp" alt=""><div><b>잔광</b><span>빛이 떠나도 다리가 세 걸음 동안 남는다. 저절로 발동.</span></div></button>
+      <button class="card" data-a="split"><img src="art/ability-split.webp" alt=""><div><b>분열</b><span>작은 빛을 남겨 두고 옮긴다. 두 곳을 함께 밝힌다. 방마다 한 번.</span></div></button>
+      <button class="card" data-a="decoy"><img src="art/ability-decoy.webp" alt=""><div><b>미끼</b><span>빛은 그대로 두고 환영을 보낸다. 그림자만 속는다. 방마다 한 번.</span></div></button>
+    </div>
+  </div>
+  <div class="ov" id="end">
+    <h2>그림자를 지나쳤다</h2><p id="endP"></p>
+    <p style="margin-top:8px">문 너머에 어른거리는 것</p>
+    <div class="next"><div><img src="art/ability-empty.webp" alt="">벽 너머의 반짝임</div><div><img src="art/ability-empty.webp" alt="">빛을 꺾는 거울</div></div>
+    <p>시제품은 여기까지야</p>
+    <button class="go" id="retry">다른 능력으로 다시</button><button class="go sub" id="fromStart">처음부터</button>
+  </div>
+</div>
+<script src="engine.js"></script>
+<script>
+const $ = id => document.getElementById(id), E = Engine;
+const cv = $('cv'), cx = cv.getContext('2d'), dark = document.createElement('canvas'), dx = dark.getContext('2d');
+const AB = { glow: ['잔광', 'ability-afterglow'], split: ['분열', 'ability-split'], decoy: ['미끼', 'ability-decoy'] };
+const WHY = { dark: '빛이 닿아야 건널 수 있어', fade: '잔광이 꺼지기 전에 닿을 수 없어', guard: '그림자가 길을 막고 있어',
+  door: '문이 아직 잠겨 있어', onbridge: '안전한 발판으로 먼저 이동', guardback: '지금 빛을 치우면 그림자가 돌아와',
+  used: '이 방에서는 이미 썼어', unseen: '', far: '', same: '', noability: '', won: '' };
+const ART = ['dungeon-abyss', 'explorer-front', 'explorer-back', 'explorer-right', 'shadow-guardian', 'light-spirit', 'rune-lit', 'rune-unlit', 'decoy-spirit',
+  'soul-shard', 'floor-stone', 'floor-stone-alt', 'light-bridge', 'door-closed', 'door-open', 'wall-horizontal', 'wall-vertical', 'pillar', 'rubble', 'chasm-edge', 'teal-sconce'];
+/* 방을 감싸는 장식. 규칙과 무관하고, 밟는 칸과 룬을 가리지 않는 자리에만 둔다. [그림, x, 발 y, 높이(칸)] */
+const DECOR = [
+  [['pillar', 1, 4.1, 1.5], ['wall-horizontal', 2.05, 3.42, .72], ['teal-sconce', 4.45, 5.35, 1.05], ['rubble', 3.5, 6.4, .6], ['wall-vertical', 3.3, 5.75, 1.2]],
+  [['pillar', 1, 3.45, 1.5], ['wall-vertical', 3.75, 5.2, 1.25], ['rubble', 3.4, 6.45, .6], ['teal-sconce', 4.25, 3.45, 1.05]],
+];
+const CAM = [4.6, 3.95];   // 방마다 화면 가운데에 올 세로 좌표
+const IM = {}, REDUCE = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let W = 390, H = 844, CELL = 85, DPR = 1, S, hist = [], ability = null, armed = false, picked = false, room, phase = 'load';
+let pp = { x: 0, y: 0 }, face = 'back', walk = [], sp = { x: 0, y: 0 }, drag = null, gp = 0, bridgeA = {}, parts = [], t = 0, last = 0, doorA = 0, shardA = 1, toastT = 0;
+let actx, drone, muted = localStorage.getItem('afterglow-mute') === '1';
+
+/* ---------- 소리와 진동 ---------- */
+function ac() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} return actx; }
+function tone(f, d, type, v, to, delay = 0) {
+  if (muted || !ac()) return;
+  const tt = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, tt); if (to) o.frequency.exponentialRampToValueAtTime(to, tt + d);
+  g.gain.setValueAtTime(v, tt); g.gain.exponentialRampToValueAtTime(.001, tt + d);
+  o.connect(g); g.connect(actx.destination); o.start(tt); o.stop(tt + d);
+}
+const buzz = p => { if (!muted && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
+const sfx = {
+  step: () => tone(180, .07, 'sine', .09, 120),
+  light: () => { tone(660, .5, 'sine', .07); tone(990, .7, 'sine', .04, 0, .06); buzz(12); },
+  bridge: () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, .5, 'triangle', .05, 0, i * .07)); buzz([10, 40, 20]); },
+  no: () => { tone(110, .16, 'sawtooth', .05, 70); buzz(8); },
+  guard: () => tone(70, .7, 'sawtooth', .08, 45),
+  shard: () => { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, .6, 'sine', .06, 0, i * .09)); buzz([15, 50, 30]); },
+  door: () => { tone(98, 1.2, 'sine', .12, 147); tone(392, 1.4, 'sine', .05, 0, .3); },
+  pick: () => tone(523, .3, 'triangle', .08, 1047),
+};
+function setDrone() {
+  if (drone) { drone.forEach(o => { try { o.stop(); } catch (e) {} }); drone = null; }
+  if (muted || !ac()) return;
+  const g = actx.createGain(); g.gain.value = .03; g.connect(actx.destination);
+  drone = [49, 49.4, 73.6].map(f => { const o = actx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(g); o.start(); return o; });
+}
+function setMute() { $('mute').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/>${muted ? '<path d="m17 9 5 6M22 9l-5 6"/>' : '<path d="M17 9a4 4 0 0 1 0 6"/>'}</svg>`; }
+$('mute').onclick = () => { muted = !muted; localStorage.setItem('afterglow-mute', muted ? '1' : '0'); setMute(); setDrone(); };
+
+/* ---------- 좌표 ---------- */
+const sx = x => W / 2 + (x - 2.5) * CELL, sy = y => H * .5 + (y - CAM[S ? S.room : 0]) * CELL;
+function layout() {
+  const b = $('stage').getBoundingClientRect(); W = b.width; H = b.height; CELL = Math.min(W / 4.6, H / 8.6);
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  for (const c of [cv, dark]) { c.width = W * DPR; c.height = H * DPR; }
+}
+addEventListener('resize', layout);
+const N = n => room.nodes[n], K = k => room.sockets[k];
+function toast(m) { if (!m) return; const el = $('toast'); el.firstChild.textContent = m; el.style.opacity = 1; toastT = t + 2.2; }
+
+/* ---------- 진행 ---------- */
+function startRoom(i) {
+  S = E.init(i, i === 0 ? null : ability); room = E.ROOMS[i]; hist = [];
+  armed = picked = false; walk = []; drag = null; parts = []; face = 'back';
+  pp = { x: N(S.at).x, y: N(S.at).y }; sp = { x: K(S.light).x, y: K(S.light).y };
+  gp = E.guardAway(S) ? 1 : 0; bridgeA = {}; doorA = 0; shardA = 1; phase = 'play'; hud();
+}
+function hud() {
+  $('rno').textContent = '0' + (S.room + 1); $('rname').textContent = room.name;
+  const a = S.ability, slot = $('slot0'), active = a === 'split' || a === 'decoy';
+  $('slotImg').src = `art/${a ? AB[a][1] : 'ability-empty'}.webp`;
+  slot.className = 'slot' + (a ? '' : ' empty') + (a && S.used && !S.glow ? ' used' : '') + (armed ? ' armed' : '');
+  $('slotN').style.display = S.glow ? 'block' : 'none'; $('slotN').textContent = S.glow;
+  let cap = '';
+  if (a === 'glow') cap = S.glow ? `잔광 · 남은 걸음 ${S.glow}` : S.used ? '잔광 · 다 씀' : '잔광 · 빛이 다리를 떠나면 저절로';
+  else if (active) cap = armed ? `${AB[a][0]} · 보낼 룬을 골라` : S.used ? `${AB[a][0]} · 씀` : `${AB[a][0]} · 눌러서 쓰기`;
+  $('cap').innerHTML = cap + (S.room === 1 ? '<a id="swap">다시 선택</a>' : '');
+  if (S.room === 1) $('swap').onclick = pickAgain;
+  $('undo').disabled = !hist.length;
+}
+function apply(a) {
+  const res = E.act(S, a);
+  if (!res.ok) { toast(WHY[res.why]); if (WHY[res.why]) sfx.no(); return false; }
+  const prev = S; S = res.state; after(prev, a); return true;
+}
+function after(prev, a) {
+  if (a.t === 'move') { walk.push(a.to); sfx.step(); }
+  else {
+    sfx.light();
+    for (const n in room.nodes) if (N(n).bridge && E.solid(S, n) && !E.solid(prev, n)) { sfx.bridge(); dust(N(n).x, N(n).y, '#f6c77a', 28); break; }
+    S.seen.filter(n => !prev.seen.includes(n)).forEach(n => dust(N(n).x, N(n).y, '#6ed7dd', 14));
+    if (room.guard && E.guardAway(S) !== E.guardAway(prev)) sfx.guard();
+    if (S.glow && !prev.glow) toast('잔광 — 세 걸음 안에 건너');
+  }
+  if (S.shard && !prev.shard) setTimeout(() => { sfx.shard(); dust(N(room.shard).x, N(room.shard).y - .3, '#ad83e5', 40); setTimeout(sfx.door, 350); }, 220);
+  if (S.won) { phase = 'leaving'; setTimeout(leave, 800); }
+  hud();
+}
+const push = () => hist.push(JSON.stringify(S));
+function doLight(k) {
+  if (phase !== 'play') return;
+  push(); if (!apply({ t: armed ? S.ability : 'light', to: k })) hist.pop(); else armed = false;
+  picked = false; hud();
+}
+function walkTo(n) {
+  if (phase !== 'play' || n === S.at) return;
+  const path = E.walkPath(S, n);
+  if (!path) {
+    if (E.neighbors(room, S.at).includes(n)) { const r = E.act(S, { t: 'move', to: n }); toast(WHY[r.why]); if (WHY[r.why]) sfx.no(); }
+    else if (!N(n).hidden || S.seen.includes(n)) { toast('거기까지 갈 길이 없어'); sfx.no(); }
+    return;
+  }
+  push(); path.forEach(to => apply({ t: 'move', to }));
+}
+function undo() {
+  if (!hist.length || phase !== 'play') return;
+  S = JSON.parse(hist.pop()); walk = []; armed = picked = false;
+  pp = { x: N(S.at).x, y: N(S.at).y }; hud(); tone(300, .1, 'sine', .05, 200);
+}
+function leave() {
+  cv.classList.add('out');
+  setTimeout(() => {
+    cv.classList.remove('out');
+    if (S.room === 0) { phase = 'cards'; $('cards').style.display = 'flex'; }
+    else { phase = 'end'; $('endP').textContent = `고른 능력: ${AB[S.ability][0]}`; $('end').style.display = 'flex'; }
+  }, 420);
+}
+function pickAgain() { $('end').style.display = 'none'; phase = 'cards'; $('cards').style.display = 'flex'; }
+document.querySelectorAll('.card').forEach(c => c.onclick = () => { ability = c.dataset.a; sfx.pick(); $('cards').style.display = 'none'; startRoom(1); });
+$('retry').onclick = pickAgain;
+$('fromStart').onclick = () => { $('end').style.display = 'none'; ability = null; startRoom(0); };
+$('undo').onclick = undo;
+$('restart').onclick = () => { if (phase === 'play') { startRoom(S.room); tone(300, .1, 'sine', .05, 200); } };
+$('slot0').onclick = () => {
+  if (phase !== 'play' || !S.ability) return;
+  if (S.ability === 'glow') { toast('잔광은 빛이 다리를 떠날 때 저절로 켜져'); return; }
+  if (S.used) { toast(WHY.used); return; }
+  armed = !armed; hud(); tone(700, .06, 'triangle', .05);
+};
+
+/* ---------- 조작 ---------- */
+function pt(e) { const b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
+const d2 = (p, x, y) => Math.hypot(p.x - sx(x), p.y - sy(y));
+function nearSock(p, lim) { let best = null, bd = lim * CELL; for (const k in room.sockets) { const d = d2(p, K(k).x, K(k).y); if (d < bd) { bd = d; best = k; } } return best; }
+cv.addEventListener('pointerdown', e => {
+  if (!drone) setDrone();
+  if (phase !== 'play') return;
+  const p = pt(e);
+  if (Math.hypot(p.x - sx(sp.x), p.y - sy(sp.y - .2)) < CELL * .58) { drag = { x: p.x, y: p.y, moved: false, x0: p.x, y0: p.y }; try { cv.setPointerCapture(e.pointerId); } catch (err) {} return; }
+  const k = nearSock(p, .52); if (k) { doLight(k); return; }
+  let best = null, bd = CELL * .62;
+  for (const n in room.nodes) { const d = d2(p, N(n).x, N(n).y); if (d < bd) { bd = d; best = n; } }
+  if (best) { picked = false; walkTo(best); }
+});
+cv.addEventListener('pointermove', e => { if (!drag) return; const p = pt(e); drag.x = p.x; drag.y = p.y; if (Math.hypot(p.x - drag.x0, p.y - drag.y0) > 8) drag.moved = true; });
+cv.addEventListener('pointerup', () => {
+  if (!drag) return; const d = drag; drag = null;
+  if (!d.moved) { picked = !picked; tone(700, .05, 'triangle', .04); return; }   // 끌지 않고 눌렀으면 고른 상태로: 이어서 룬을 누르면 된다
+  const k = nearSock(d, .85); if (k && k !== S.light) doLight(k);
+});
+cv.addEventListener('pointercancel', () => { drag = null; });
+addEventListener('keydown', e => {
+  if (phase !== 'play') return;
+  const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+  if (dir) { e.preventDefault(); const n = E.neighbors(room, S.at).find(m => Math.sign(N(m).x - N(S.at).x) === dir[0] && Math.sign(N(m).y - N(S.at).y) === dir[1]); if (n) walkTo(n); return; }
+  const k = e.key.toLowerCase(), sock = { 1: 'A', 2: 'B', 3: 'C', a: 'A', b: 'B', c: 'C' }[k];
+  if (sock && room.sockets[sock]) doLight(sock);
+  else if (k === 'z') undo(); else if (k === 'r') $('restart').click(); else if (k === ' ' || k === 'q') $('slot0').click();
+});
+
+/* ---------- 그리기 ---------- */
+function dust(x, y, color, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = .3 + Math.random() * 1.2; parts.push({ x: x + (Math.random() - .5) * .8, y: y + (Math.random() - .5) * .6, vx: Math.cos(a) * v * .4, vy: -Math.abs(Math.sin(a)) * v * .6 - .1, life: 1, color }); } }
+/* 가운데 맞춤: 너비를 칸 단위로 준다 */
+function drawC(c, name, x, y, w, a = 1) { const im = IM[name], ww = w * CELL, hh = ww * im.height / im.width; c.globalAlpha = a; c.drawImage(im, sx(x) - ww / 2, sy(y) - hh / 2, ww, hh); c.globalAlpha = 1; }
+/* 발 맞춤: 높이를 칸 단위로 준다 */
+function drawB(c, name, x, fy, h, a = 1, flip = false) {
+  const im = IM[name], hh = h * CELL, ww = hh * im.width / im.height; c.globalAlpha = a;
+  if (flip) { c.save(); c.translate(sx(x), 0); c.scale(-1, 1); c.drawImage(im, -ww / 2, sy(fy) - hh, ww, hh); c.restore(); }
+  else c.drawImage(im, sx(x) - ww / 2, sy(fy) - hh, ww, hh);
+  c.globalAlpha = 1;
+}
+function hole(x, y, r, a) {
+  const g = dx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(.6, `rgba(0,0,0,${a * .85})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+  dx.fillStyle = g; dx.beginPath(); dx.arc(x, y, r, 0, 6.283); dx.fill();
+}
+function glow(x, y, r, color, a) {
+  const g = cx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color); g.addColorStop(.3, color + '88'); g.addColorStop(1, color + '00');
+  cx.globalAlpha = a; cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 6.283); cx.fill(); cx.globalAlpha = 1;
+}
+function guardPos() {
+  const p = room.guard.path, e = gp * gp * (3 - 2 * gp), u = e * (p.length - 1), i = Math.min(Math.floor(u), p.length - 2), f = u - i;
+  return { x: p[i][0] + (p[i + 1][0] - p[i][0]) * f, y: p[i][1] + (p[i + 1][1] - p[i][1]) * f };
+}
+const visible = n => !N(n).hidden || S.seen.includes(n);
+const litBy = n => [S.light, S.fixed].some(k => k && K(k).bridges.includes(n));
+function frame(now) {
+  const dt = Math.min((now - last) / 1000 || 0, .05); last = now; t += dt;
+  if (toastT && t > toastT) { $('toast').style.opacity = 0; toastT = 0; }
+  // 움직임 따라가기 (규칙 상태는 이미 확정돼 있고, 화면만 따라간다)
+  if (walk.length) { const n = N(walk[0]), ddx = n.x - pp.x, ddy = n.y - pp.y, d = Math.hypot(ddx, ddy), st = dt * 6.5;
+    if (d > .01) face = Math.abs(ddx) > Math.abs(ddy) ? (ddx > 0 ? 'right' : 'left') : (ddy > 0 ? 'front' : 'back');
+    if (d <= st) { pp.x = n.x; pp.y = n.y; walk.shift(); } else { pp.x += ddx / d * st; pp.y += ddy / d * st; } }
+  const tgt = drag && drag.moved ? { x: 2.5 + (drag.x - W / 2) / CELL, y: CAM[S.room] + (drag.y - H * .5) / CELL + .2 } : K(S.light);
+  const k9 = Math.min(1, dt * (drag ? 24 : 9)); sp.x += (tgt.x - sp.x) * k9; sp.y += (tgt.y - sp.y) * k9;
+  if (room.guard) { const g = E.guardAway(S) ? 1 : 0; gp += Math.sign(g - gp) * Math.min(Math.abs(g - gp), dt * 1.5); }
+  for (const n in room.nodes) if (N(n).bridge) { const g = E.solid(S, n) ? 1 : 0; bridgeA[n] = (bridgeA[n] || 0) + (g - (bridgeA[n] || 0)) * Math.min(1, dt * 6); }
+  // 문: 파편을 얻었거나 방을 나서는 순간 열린 그림으로 바뀐다
+  doorA += (((room.shard && S.shard) || S.won ? 1 : 0) - doorA) * Math.min(1, dt * (S.won ? 6 : 2.5));
+  shardA += ((S.shard ? 0 : 1) - shardA) * Math.min(1, dt * 6);
+  if (!REDUCE && Math.random() < dt * 12) parts.push({ x: sp.x + (Math.random() - .5) * .3, y: sp.y - .2 + (Math.random() - .5) * .2, vx: (Math.random() - .5) * .2, vy: -.25 - Math.random() * .3, life: .8, color: '#f6c77a' });
+  parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * .9; }); parts = parts.filter(p => p.life > 0);
+  const bob = REDUCE ? 0 : Math.sin(t * 2.2) * .04, fl = REDUCE ? 1 : 1 + Math.sin(t * 9) * .018 + Math.sin(t * 23) * .01;
+
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // 1. 심연 배경 (화면을 꽉 채우고 가운데를 맞춘다)
+  { const im = IM['dungeon-abyss'], s = Math.max(W / im.width, H / im.height); cx.drawImage(im, (W - im.width * s) / 2, (H - im.height * s) / 2, im.width * s, im.height * s); }
+  // 2. 바닥, 룬, 빛의 다리 (위에서 아래로)
+  const tiles = [];
+  let maxY = 0; for (const n in room.nodes) maxY = Math.max(maxY, N(n).y);
+  Object.keys(room.nodes).forEach((n, i) => { const nd = N(n);
+    if (nd.bridge) { const a = bridgeA[n] || 0; if (a > .01) tiles.push({ y: nd.y, f: () => { const fk = S.glow && !litBy(n) && !REDUCE ? .6 + Math.sin(t * 13) * .22 : 1; drawC(cx, 'light-bridge', nd.x, nd.y + (1 - a) * .1, 1.04, a * fk); } }); }
+    else if (visible(n)) tiles.push({ y: nd.y, f: () => { if (nd.y === maxY) drawC(cx, 'chasm-edge', nd.x, nd.y + .72, 1.02); drawC(cx, i % 2 ? 'floor-stone-alt' : 'floor-stone', nd.x, nd.y, 1.06); } }); });
+  for (const k in room.sockets) { const s = K(k), on = k === S.light || k === S.fixed; tiles.push({ y: s.y, f: () => { if (s.y === maxY) drawC(cx, 'chasm-edge', s.x, s.y + .72, 1.02); drawC(cx, on ? 'rune-lit' : 'rune-unlit', s.x, s.y, on ? 1.0 : 1.04); } }); }
+  tiles.sort((a, b) => a.y - b.y).forEach(o => o.f());
+  // 3. 서 있는 것들 (발 높이 순서)
+  const objs = DECOR[S.room].map(d => ({ y: d[2], f: () => drawB(cx, d[0], d[1], d[2], d[3]) }));
+  const exitN = Object.keys(room.nodes).find(n => N(n).exit);
+  if (visible(exitN)) { const nd = N(exitN); objs.push({ y: nd.y - .36, f: () => { drawB(cx, 'door-closed', nd.x, nd.y - .3, 1.18, 1); if (doorA > .01) drawB(cx, 'door-open', nd.x, nd.y - .3, 1.18, doorA); } }); }
+  if (room.shard && visible(room.shard) && shardA > .02) { const nd = N(room.shard); objs.push({ y: nd.y + .1, f: () => drawB(cx, 'soul-shard', nd.x, nd.y + .12 + bob, .78 * shardA, shardA) }); }
+  let G = null;
+  if (room.guard) { G = guardPos(); objs.push({ y: G.y + .3, f: () => drawB(cx, 'shadow-guardian', G.x, G.y + .32 + bob * 1.5, 1.4) }); }
+  { const step = walk.length && !REDUCE ? Math.abs(Math.sin(t * 18)) * .05 : 0;
+    objs.push({ y: pp.y + .3, f: () => drawB(cx, 'explorer-' + (face === 'left' ? 'right' : face), pp.x, pp.y + .3 - step, 1.08, 1, face === 'left') }); }
+  objs.sort((a, b) => a.y - b.y).forEach(o => o.f());
+
+  // 4. 어둠: 규칙상 빛이 있는 룬 둘레만 뚫는다
+  dx.setTransform(DPR, 0, 0, DPR, 0, 0); dx.globalCompositeOperation = 'source-over'; dx.clearRect(0, 0, W, H);
+  dx.fillStyle = 'rgba(5,11,18,.8)'; dx.fillRect(0, 0, W, H); dx.globalCompositeOperation = 'destination-out';
+  hole(sx(sp.x), sy(sp.y - .1), CELL * 2.1 * fl, 1);
+  if (S.fixed) hole(sx(K(S.fixed).x), sy(K(S.fixed).y - .1), CELL * 1.8 * fl, .95);
+  if (S.glow && S.glowSock) hole(sx(K(S.glowSock).x), sy(K(S.glowSock).y), CELL * 1.7, .25 * S.glow);
+  hole(sx(pp.x), sy(pp.y - .25), CELL * 1.0, .72);
+  if (visible(exitN)) hole(sx(N(exitN).x), sy(N(exitN).y - .8), CELL * .9, .3 + doorA * .5);
+  DECOR[S.room].forEach(d => { if (d[0] === 'teal-sconce') hole(sx(d[1]), sy(d[2] - d[3] * .8), CELL * .8, .55); });
+  cx.drawImage(dark, 0, 0, W, H);
+
+  // 5. 어둠 위에 남는 것: 이미 아는 발판의 흐린 윤곽, 룬 손잡이, 그림자의 눈빛, 빛
+  for (const n in room.nodes) { const nd = N(n); if (!nd.bridge && visible(n)) drawC(cx, 'floor-stone', nd.x, nd.y, 1.06, .13); }
+  const hint = drag || picked || armed;
+  for (const k in room.sockets) { const s = K(k), on = k === S.light || k === S.fixed; if (!on) drawC(cx, 'rune-unlit', s.x, s.y, 1.04, .3 + (hint ? .3 : 0));
+    if (hint && !on) { cx.strokeStyle = '#f6c77a'; cx.lineWidth = 2; cx.globalAlpha = .55 + Math.sin(t * 5) * .25; cx.setLineDash([6, 5]); cx.beginPath(); cx.ellipse(sx(s.x), sy(s.y), CELL * .4, CELL * .36, 0, 0, 6.283); cx.stroke(); cx.setLineDash([]); cx.globalAlpha = 1; } }
+  if (G) drawB(cx, 'shadow-guardian', G.x, G.y + .32 + bob * 1.5, 1.4, .5);
+  cx.globalCompositeOperation = 'lighter';
+  glow(sx(sp.x), sy(sp.y - .1), CELL * 2.1, '#f6a94a', .2);
+  if (S.fixed) glow(sx(K(S.fixed).x), sy(K(S.fixed).y - .1), CELL * 1.6, '#f6a94a', .1);
+  for (const n in room.nodes) if (N(n).bridge && (bridgeA[n] || 0) > .05) glow(sx(N(n).x), sy(N(n).y), CELL * .75, '#f6c77a', bridgeA[n] * .16);
+  DECOR[S.room].forEach(d => { if (d[0] === 'teal-sconce') glow(sx(d[1]), sy(d[2] - d[3] * .85), CELL * .7, '#6ed7dd', .25); });
+  parts.forEach(p => { cx.globalAlpha = Math.max(0, p.life); cx.fillStyle = p.color; cx.beginPath(); cx.arc(sx(p.x), sy(p.y), 2, 0, 6.283); cx.fill(); }); cx.globalAlpha = 1;
+  cx.globalCompositeOperation = 'source-over';
+  if (S.fixed) drawC(cx, 'light-spirit', K(S.fixed).x, K(S.fixed).y - .22 - bob, .45);
+  if (S.decoy) drawC(cx, 'decoy-spirit', K(S.decoy).x, K(S.decoy).y - .25 + bob, .6, .9);
+  drawC(cx, 'light-spirit', sp.x, sp.y - .22 + bob, picked || drag ? .78 : .68);
+  if (S.glow) for (let i = 0; i < E.GLOW_STEPS; i++) { cx.fillStyle = i < S.glow ? '#f6c77a' : '#f6c77a33'; cx.beginPath(); cx.arc(sx(pp.x) + (i - 1) * 13, sy(pp.y - .9), 4.5, 0, 6.283); cx.fill(); }
+  // 첫 방 안내: 빛을 끌어 옮기는 손짓 한 번. 글 없이
+  if (S.room === 0 && S.light === 'A' && !hist.length && !drag && !picked) { const u = (t % 2.2) / 2.2, e = Math.min(1, u * 1.5), a = K('A'), b = K('B'), x = sx(a.x + (b.x - a.x) * e), y = sy(a.y - .2 + (b.y - a.y) * e), al = u < .1 ? u * 10 : u > .8 ? (1 - u) * 5 : 1;
+    cx.globalAlpha = al * .85; cx.strokeStyle = '#e9e2d3'; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(x + 12, y + 14, 12, 0, 6.283); cx.stroke(); cx.globalAlpha = 1; }
+  requestAnimationFrame(frame);
+}
+/* 그림을 먼저 다 풀어 둔 다음 시작한다 */
+Promise.all(ART.map(n => new Promise((ok, bad) => { const im = new Image(); im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => { IM[n] = im; ok(); }); im.onerror = bad; im.src = `art/${n}.webp`; })))
+  .then(() => { setMute(); layout(); startRoom(0); requestAnimationFrame(frame); })
+  .catch(() => { document.body.textContent = '그림을 불러오지 못했어. art 폴더가 index.html 옆에 있는지 확인해 줘.'; });
+</script>
+</body>
+</html>
